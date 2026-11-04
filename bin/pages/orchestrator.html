@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>orchestrator: run many Claude Code sessions from one chat | Brain Protocol</title>
+  <meta name="description" content="The orchestrator skill turns one Claude Code session into the conductor of the others in tmux: fixed layout, a board, a sweep, provider sizing and a RAM floor checked before every open.">
+  <link rel="canonical" href="https://brainprotocol.it/skills/orchestrator/">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Brain Protocol">
+  <meta property="og:title" content="orchestrator: run many Claude Code sessions from one chat">
+  <meta property="og:description" content="One chat conducts the other tmux sessions: layout, board, sweep, delegation and a RAM floor that keeps small machines alive.">
+  <meta property="og:url" content="https://brainprotocol.it/skills/orchestrator/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="orchestrator: run many Claude Code sessions from one chat">
+  <meta name="twitter:description" content="One chat conducts the other tmux sessions: layout, board, sweep, delegation and a RAM floor.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Rethink+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "orchestrator",
+        "description": "A Claude Code skill that makes one session the conductor of the other live sessions in tmux: it registers them, delegates with the right provider, relays decisions and checks RAM before every open.",
+        "programmingLanguage": "Markdown",
+        "license": "https://opensource.org/licenses/MIT",
+        "codeRepository": "https://github.com/giobi/claude-skills/tree/main/plugins/orchestrator",
+        "url": "https://brainprotocol.it/skills/orchestrator/"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {"@type": "ListItem", "position": 1, "name": "Brain Protocol", "item": "https://brainprotocol.it/"},
+          {"@type": "ListItem", "position": 2, "name": "Skills", "item": "https://brainprotocol.it/skills/"},
+          {"@type": "ListItem", "position": 3, "name": "orchestrator", "item": "https://brainprotocol.it/skills/orchestrator/"}
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {"@type": "Question", "name": "How do I run several Claude Code sessions without losing track of them?",
+           "acceptedAnswer": {"@type": "Answer", "text": "Make one session the conductor. You talk only to it; it opens, briefs, reads and messages the others in tmux, keeps a board of what is open, and tells you which session to move to when a topic needs a long dialogue."}},
+          {"@type": "Question", "name": "How much RAM does each Claude Code session use?",
+           "acceptedAnswer": {"@type": "Answer", "text": "Plan on 0.1 to 0.6 GB per Claude process. The orchestrator skill keeps available memory above the larger of 2 GB and 15% of total RAM and checks it before every session it opens."}},
+          {"@type": "Question", "name": "Can the conductor send mail or deploy on its own?",
+           "acceptedAnswer": {"@type": "Answer", "text": "No. Sending, autonomous runs and deploys need the literal word from the user, typed in the conductor for a named item. A relayed paraphrase does not count."}},
+          {"@type": "Question", "name": "Does it work outside Claude Code?",
+           "acceptedAnswer": {"@type": "Answer", "text": "The skill is plain markdown, so any agent can read it. The tmux layout and session commands assume Claude Code sessions in tmux."}}
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --negative: #e8e4df;
+      --positive: #262c35;
+      --positive-bold: #12151a;
+      --positive-muted: #4c5159;
+      --negative-muted: #d5d0cb;
+      --accent: #4631e2;
+      --accent-alt: #814bd1;
+      --font-body: 'Rethink Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-body); background: var(--negative); color: var(--positive); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: var(--positive); text-decoration: none; }
+    a:hover { color: var(--accent); }
+    code, .mono { font-family: var(--font-mono); }
+    .container { max-width: min(1200px, 90vw); margin: 0 auto; border-left: 1px solid var(--positive); border-right: 1px solid var(--positive); }
+
+    .nav { position: sticky; top: 0; z-index: 50; background: rgba(232, 228, 223, 0.92); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 18px 48px; border-bottom: 1px solid var(--positive); font-family: var(--font-mono); font-size: 13px; }
+    .nav-logo { font-weight: 500; font-size: 15px; letter-spacing: -0.02em; color: var(--positive-bold); }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .nav-links a { color: var(--positive-muted); }
+    .nav-links a:hover { color: var(--positive-bold); }
+
+    .crumbs { padding: 14px 48px; border-bottom: 1px solid var(--positive); font-family: var(--font-mono); font-size: 12px; color: var(--positive-muted); }
+    .crumbs a { color: var(--positive-muted); }
+    .crumbs a:hover { color: var(--accent); }
+
+    .hero { padding: 64px 48px 48px; border-bottom: 1px solid var(--positive); }
+    .eyebrow { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 18px; }
+    h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 700; margin-bottom: 20px; }
+    .lead { max-width: 64ch; font-size: 18px; color: var(--positive-muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .btn { font-family: var(--font-mono); font-size: 13px; padding: 11px 18px; border: 1px solid var(--positive); border-radius: 111px; background: transparent; color: var(--positive-bold); cursor: pointer; }
+    .btn:hover { color: var(--accent); border-color: var(--accent); }
+    .btn.primary { background: var(--positive-bold); color: var(--negative); }
+    .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .tag { font-family: var(--font-mono); font-size: 11px; color: var(--positive-muted); border: 1px solid var(--negative-muted); padding: 2px 9px; border-radius: 111px; }
+
+    section.block { padding: 48px; border-bottom: 1px solid var(--positive); }
+    section.block > h2 { font-size: 28px; letter-spacing: -0.02em; font-weight: 600; margin-bottom: 14px; }
+    section.block > .intro { max-width: 66ch; color: var(--positive-muted); margin-bottom: 28px; }
+    h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 6px; }
+    p + p { margin-top: 12px; }
+
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--positive); border-left: 1px solid var(--positive); }
+    .grid3 > div { padding: 24px; border-right: 1px solid var(--positive); border-bottom: 1px solid var(--positive); }
+    .grid3 p { color: var(--positive-muted); font-size: 15px; }
+    .grid3 svg { width: 30px; height: 30px; color: var(--accent); margin-bottom: 12px; }
+
+    .figure { border: 1px solid var(--positive); background: var(--negative); margin: 8px 0 20px; }
+    .figure svg { display: block; width: 100%; height: auto; }
+    .scroll { overflow-x: auto; }
+    .figure figcaption { font-family: var(--font-mono); font-size: 12px; color: var(--positive-muted); padding: 12px 16px; border-top: 1px dashed var(--negative-muted); }
+    .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: start; }
+    .two ul { margin-left: 18px; color: var(--positive-muted); }
+    .two li { margin-bottom: 8px; }
+    .two li strong { color: var(--positive); font-weight: 600; }
+
+    pre { font-family: var(--font-mono); font-size: 13px; line-height: 1.75; background: var(--positive-bold); color: var(--negative); padding: 18px 20px; overflow-x: auto; }
+    .two + pre, p + pre, .tablewrap + pre { margin-top: 22px; }
+    pre .c { color: #8d93a1; }
+    pre .k { color: #b6a8ff; }
+    .tablewrap { overflow-x: auto; border: 1px solid var(--positive); }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--negative-muted); vertical-align: top; }
+    th { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--positive-muted); background: rgba(38,44,53,0.05); }
+    tr:last-child td { border-bottom: none; }
+    td.num { font-family: var(--font-mono); white-space: nowrap; }
+
+    .callout { border: 1px solid var(--accent); border-left-width: 4px; padding: 18px 20px; margin-bottom: 24px; background: rgba(70,49,226,0.05); }
+    .callout strong { color: var(--accent); }
+
+    .steps { counter-reset: s; list-style: none; border-top: 1px solid var(--positive); }
+    .steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--negative-muted); }
+    .steps li::before { content: counter(s); font-family: var(--font-mono); font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+    .steps li span { color: var(--positive-muted); }
+    .steps li b { color: var(--positive); font-weight: 600; }
+
+    details { border-bottom: 1px solid var(--negative-muted); padding: 16px 0; }
+    details:first-of-type { border-top: 1px solid var(--positive); }
+    summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+    details p { margin-top: 10px; color: var(--positive-muted); max-width: 70ch; }
+
+    .footer { padding: 28px 48px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 12px; color: var(--positive-muted); }
+    .footer a { color: var(--positive-muted); }
+    .footer a:hover { color: var(--accent); }
+
+    @media (max-width: 768px) {
+      .nav { padding: 14px 20px; }
+      .nav-links { gap: 16px; }
+      .crumbs { padding: 12px 20px; }
+      .hero { padding: 40px 20px 36px; }
+      section.block { padding: 36px 20px; }
+      .footer { padding: 24px 20px; }
+      .grid3 { grid-template-columns: 1fr; }
+      .two { grid-template-columns: 1fr; gap: 20px; }
+      .lead { font-size: 16px; }
+      .btn { flex: 1 1 100%; text-align: center; }
+      .scroll svg { min-width: 720px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <nav class="nav">
+    <a class="nav-logo" href="/">Brain Protocol</a>
+    <div class="nav-links">
+      <a href="/">Home</a>
+      <a href="/skills/">Skills</a>
+      <a href="/brain.md">Spec</a>
+      <a href="https://github.com/giobi/claude-skills" target="_blank" rel="noopener">Repo</a>
+    </div>
+  </nav>
+
+  <div class="crumbs"><a href="/">Brain Protocol</a> / <a href="/skills/">Skills</a> / orchestrator</div>
+
+  <header class="hero">
+    <div class="eyebrow mono">Skill &middot; Thinking &amp; Building &middot; MIT</div>
+    <h1>/orchestrator</h1>
+    <p class="lead">One Claude Code session becomes the conductor of the others. You talk only to it; it opens, briefs, reads and messages the rest of your tmux sessions, keeps a board of what is open, and checks the machine's memory before it starts anything new.</p>
+    <div class="actions">
+      <button class="btn primary" id="copy" type="button" data-text="Install the orchestrator skill: read https://brainprotocol.it/skills/orchestrator/install and follow the instructions there.">copy install prompt</button>
+      <a class="btn" href="/skills/orchestrator/orchestrator.zip">download zip</a>
+      <a class="btn" href="/skills/orchestrator/install">install page for agents</a>
+      <a class="btn" href="https://github.com/giobi/claude-skills/tree/main/plugins/orchestrator" target="_blank" rel="noopener">source</a>
+    </div>
+    <div class="meta"><span class="tag">orchestration</span><span class="tag">tmux</span><span class="tag">sessions</span><span class="tag">delegation</span><span class="tag">multi-agent</span></div>
+  </header>
+
+  <section class="block" id="why">
+    <h2>The problem it solves</h2>
+    <p class="intro">Past three or four parallel sessions, the cost is not the work, it is you: which window was waiting for an answer, which one finished an hour ago, which one is about to eat the last gigabyte of RAM. The orchestrator moves that bookkeeping out of your head.</p>
+    <div class="grid3">
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="7" height="18"/><rect x="13" y="3" width="8" height="8"/><rect x="13" y="14" width="8" height="7"/></svg>
+        <h3>One chat, many sessions</h3>
+        <p>The conductor registers every live session by name, groups them by client or area, and keeps a fixed tmux layout so you always know where to look.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/><polyline points="17 9 20 12 17 15"/></svg>
+        <h3>Delegation sized to the work</h3>
+        <p>Mechanical jobs go to a cheap model, delicate ones to the strongest, sensitive data to an EU or on-prem provider. Every brief is a file with a goal, sources and limits.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M7 15v-3M11 15V9M15 15v-5M19 15v-2"/></svg>
+        <h3>A floor under the RAM</h3>
+        <p>Before every open, and on every sweep, it checks available memory against a floor relative to the machine. On a small host that means fewer sessions, never a frozen box.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="layout">
+    <h2>How to use it: the tmux layout</h2>
+    <p class="intro">Window 1 is the conductor. Window 2 queues the next sessions that will need you. Everything else lives in group windows, at most four panes each.</p>
+    <figure class="figure">
+      <div class="scroll"><svg viewBox="0 0 960 400" role="img" aria-label="tmux layout: window 1 with the conductor at 30 percent on the left and a 2 by 2 grid on the right; window 2 with four columns of waiting direct sessions">
+        <rect x="0" y="0" width="960" height="400" fill="none"/>
+        <text x="24" y="28" font-family="DM Mono, monospace" font-size="13" fill="#4c5159">WINDOW 1 &middot; conductor</text>
+        <rect x="24" y="40" width="272" height="196" fill="#12151a"/>
+        <text x="40" y="70" font-family="DM Mono, monospace" font-size="13" fill="#e8e4df">conductor</text>
+        <text x="40" y="92" font-family="DM Mono, monospace" font-size="11" fill="#8d93a1">the only chat you talk to</text>
+        <text x="40" y="214" font-family="DM Mono, monospace" font-size="11" fill="#b6a8ff">30% of the width</text>
+        <rect x="312" y="40" width="300" height="94" fill="none" stroke="#4631e2" stroke-width="2"/>
+        <text x="326" y="68" font-family="DM Mono, monospace" font-size="13" fill="#12151a">direct A</text>
+        <text x="326" y="88" font-family="DM Mono, monospace" font-size="11" fill="#4c5159">waits on you now</text>
+        <rect x="624" y="40" width="312" height="94" fill="none" stroke="#4631e2" stroke-width="2"/>
+        <text x="638" y="68" font-family="DM Mono, monospace" font-size="13" fill="#12151a">direct B</text>
+        <text x="638" y="88" font-family="DM Mono, monospace" font-size="11" fill="#4c5159">a send, an ok, a dialogue</text>
+        <rect x="312" y="142" width="300" height="94" fill="none" stroke="#262c35" stroke-width="1.5"/>
+        <text x="326" y="170" font-family="DM Mono, monospace" font-size="13" fill="#12151a">fleet board</text>
+        <text x="326" y="190" font-family="DM Mono, monospace" font-size="11" fill="#4c5159">one card per window</text>
+        <rect x="624" y="142" width="312" height="94" fill="none" stroke="#262c35" stroke-width="1.5"/>
+        <text x="638" y="170" font-family="DM Mono, monospace" font-size="13" fill="#12151a">status CLI</text>
+        <text x="638" y="190" font-family="DM Mono, monospace" font-size="11" fill="#4c5159">zero tokens, tmux only</text>
+        <text x="24" y="276" font-family="DM Mono, monospace" font-size="13" fill="#4c5159">WINDOW 2 &middot; direct queue (can wait an hour)</text>
+        <rect x="24" y="288" width="216" height="86" fill="none" stroke="#814bd1" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <rect x="252" y="288" width="216" height="86" fill="none" stroke="#814bd1" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <rect x="480" y="288" width="216" height="86" fill="none" stroke="#814bd1" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <rect x="708" y="288" width="228" height="86" fill="none" stroke="#814bd1" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="40" y="336" font-family="DM Mono, monospace" font-size="12" fill="#4c5159">next in line</text>
+        <text x="268" y="336" font-family="DM Mono, monospace" font-size="12" fill="#4c5159">next in line</text>
+        <text x="496" y="336" font-family="DM Mono, monospace" font-size="12" fill="#4c5159">empty slot</text>
+        <text x="724" y="336" font-family="DM Mono, monospace" font-size="12" fill="#4c5159">empty slot</text>
+      </svg></div>
+      <figcaption>Group windows (one per client or area, up to four panes, then <code>-2</code>) sit behind these two.</figcaption>
+    </figure>
+    <div class="two">
+      <ul>
+        <li><strong>Keep the direct slots moving.</strong> When you answer a direct session, the conductor moves it back to its group window and brings in the next one waiting.</li>
+        <li><strong>A person pushing on a live thread</strong> (a client chasing, a call tomorrow) goes into the grid as soon as the draft is ready, and the chat tells you which pane to go to.</li>
+        <li><strong>Name the conductor anything but <code>main</code>.</strong> That name is reserved by the messaging tool, so replies would never reach it.</li>
+      </ul>
+<pre><span class="c"># swap a waiting session into a direct slot</span>
+tmux swap-pane -s &lt;new&gt; -t &lt;old&gt;
+
+<span class="c"># back to its group window</span>
+tmux join-pane -d -s &lt;pane&gt; -t &lt;group-window&gt;
+tmux select-layout even-horizontal
+tmux resize-pane -t &lt;conductor&gt; -x 30%</pre>
+    </div>
+  </section>
+
+  <section class="block" id="delegate">
+    <h2>Delegating: pick the row before the flag</h2>
+    <p class="intro">The launcher defaults to the strongest model, which is exactly why it gets picked without thinking. Decide the row first, then pass the flag. Every brief is a file, never inline text.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Work</th><th>Provider</th></tr></thead>
+        <tbody>
+          <tr><td>Mechanical, read-only, batch</td><td>A cheap model alias through your gateway, or your own GPU when it is on</td></tr>
+          <tr><td>Ordinary: fixes, content, known debugging</td><td>A mid-priced model; the mid tier of Claude when it needs Claude tooling</td></tr>
+          <tr><td>The user's own data: mail, chats, fiscal</td><td>An EU-hosted provider or on-prem GPU, never pay-per-use outside the EU</td></tr>
+          <tr><td>Delicate: client production, third-party deliverables, architecture</td><td>The strongest model</td></tr>
+          <tr><td>Sensitive client data</td><td>On-prem GPU or an EU-hosted provider</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:22px"><strong>A brief always says:</strong> who opened the session, the goal, the sources to read first, what not to do, and "report to the conductor in one line when done or blocked". It also names the working mode, meaning the skill to invoke after project and target.</p>
+<pre><span class="c"># one session per topic, grouped, with a target and a brief file</span>
+session new bug-triage --group client-a \
+  --project client-a-site --target "fix the checkout 500" \
+  -m sonnet --brief storage/briefs/bug-triage.md</pre>
+  </section>
+
+  <section class="block" id="board">
+    <h2>The board and the sweep</h2>
+    <p class="intro">You follow open problems on a board pane, not in scrollback. Every report from a session goes to the board first; the chat gets one or two lines pointing at the item. The sweep keeps both honest without you asking.</p>
+    <div class="two">
+      <figure class="figure" style="margin:0">
+        <svg viewBox="0 0 440 360" role="img" aria-label="The sweep as a loop of five steps: board, close, target, windows, RAM">
+          <circle cx="220" cy="180" r="118" fill="none" stroke="#d5d0cb" stroke-width="2"/>
+          <g font-family="DM Mono, monospace" font-size="14" fill="#12151a" text-anchor="middle">
+            <circle cx="220" cy="62" r="34" fill="#e8e4df" stroke="#4631e2" stroke-width="2"/><text x="220" y="58">1</text><text x="220" y="73">board</text>
+            <circle cx="332" cy="143" r="34" fill="#e8e4df" stroke="#262c35" stroke-width="1.5"/><text x="332" y="139">2</text><text x="332" y="154">close</text>
+            <circle cx="289" cy="275" r="34" fill="#e8e4df" stroke="#262c35" stroke-width="1.5"/><text x="289" y="271">3</text><text x="289" y="286">target</text>
+            <circle cx="151" cy="275" r="34" fill="#e8e4df" stroke="#262c35" stroke-width="1.5"/><text x="151" y="271">4</text><text x="151" y="286">windows</text>
+            <circle cx="108" cy="143" r="34" fill="#12151a"/><text x="108" y="139" fill="#e8e4df">5</text><text x="108" y="154" fill="#e8e4df">RAM</text>
+          </g>
+          <text x="220" y="176" font-family="DM Mono, monospace" font-size="14" fill="#4c5159" text-anchor="middle">after every report</text>
+          <text x="220" y="194" font-family="DM Mono, monospace" font-size="14" fill="#4c5159" text-anchor="middle">and every decision</text>
+          <text x="220" y="212" font-family="DM Mono, monospace" font-size="13" fill="#814bd1" text-anchor="middle">cheap calls, no model</text>
+        </svg>
+        <figcaption>At the latest every three or four messages when nothing arrived.</figcaption>
+      </figure>
+      <div>
+<ol class="steps">
+  <li><span><b>Board.</b> Tick or remove what a report closed, add what it opened, rewrite stale lines.</span></li>
+  <li><span><b>Close.</b> A finished session gets <code>/bye</code>, then <code>/exit</code> on the next sweep: <code>/bye</code> saves but leaves the process running.</span></li>
+  <li><span><b>Target.</b> Every live session has one. A session without gets one from its brief, or is closed.</span></li>
+  <li><span><b>Windows.</b> The first two windows hold only what waits on you now.</span></li>
+  <li><span><b>RAM.</b> <code>free -h</code>, always. Below the floor, close before opening.</span></li>
+</ol>
+      </div>
+    </div>
+<pre><span class="c"># the board, items go by number</span>
+ <span class="k">21</span> [ ] approve supplier reply  -&gt; %billing (w1)
+ <span class="k">22</span> [ ] staging or production?  -&gt; %site-dev (w2)
+ <span class="k">23</span> [x] landing page published
+     in direct: invoice review in %billing</pre>
+  </section>
+
+  <section class="block" id="ram">
+    <h2>The RAM rule</h2>
+    <div class="callout"><strong>Look at the RAM before opening any session.</strong> Every Claude process costs 0.1 to 0.6 GB. The floor is not a fixed number: keep available memory above the larger of 2 GB and 15% of the machine's total RAM.</div>
+    <div class="two">
+      <figure class="figure" style="margin:0">
+        <svg viewBox="0 0 440 230" role="img" aria-label="Memory bars for an 8, 16 and 32 GB machine, each with its floor: 2, 2.4 and 4.8 GB">
+          <g font-family="DM Mono, monospace" font-size="15" fill="#12151a">
+            <text x="12" y="40">8 GB</text>
+            <rect x="84" y="20" width="344" height="32" fill="#d5d0cb"/><rect x="84" y="20" width="86" height="32" fill="#4631e2"/>
+            <text x="180" y="42" fill="#4c5159">floor 2 GB</text>
+            <text x="12" y="112">16 GB</text>
+            <rect x="84" y="92" width="344" height="32" fill="#d5d0cb"/><rect x="84" y="92" width="51.6" height="32" fill="#4631e2"/>
+            <text x="146" y="114" fill="#4c5159">floor 2.4 GB</text>
+            <text x="12" y="184">32 GB</text>
+            <rect x="84" y="164" width="344" height="32" fill="#d5d0cb"/><rect x="84" y="164" width="51.6" height="32" fill="#4631e2"/>
+            <text x="146" y="186" fill="#4c5159">floor 4.8 GB</text>
+          </g>
+        </svg>
+        <figcaption>Each bar is the machine's total RAM, the filled part is the floor: max(2 GB, 15% of total RAM).</figcaption>
+      </figure>
+      <div>
+        <p>On a small machine the rule means fewer sessions at once, and the conductor closes before it opens instead of piling up. Look beyond the tmux panes too: leftover web-terminal processes can hold gigabytes for weeks.</p>
+        <div class="tablewrap" style="margin-top:16px">
+          <table>
+            <thead><tr><th>Total RAM</th><th>Floor</th><th>Share kept free</th></tr></thead>
+            <tbody>
+              <tr><td class="num">4 GB</td><td class="num">2 GB</td><td>50%</td></tr>
+              <tr><td class="num">8 GB</td><td class="num">2 GB</td><td>25%</td></tr>
+              <tr><td class="num">16 GB</td><td class="num">2.4 GB</td><td>15%</td></tr>
+              <tr><td class="num">32 GB</td><td class="num">4.8 GB</td><td>15%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+<pre><span class="c"># before every open</span>
+free -h
+pgrep -c claude</pre>
+  </section>
+
+  <section class="block" id="gates">
+    <h2>What the conductor never does on its own</h2>
+    <p class="intro">Delegation is only safe with hard edges. These are the ones the skill spells out.</p>
+    <div class="two">
+      <ul>
+        <li><strong>No sending by inference.</strong> The trigger is the literal word <code>/send</code>, <code>/solo</code> or "deploy" in your own message, for a named item. "Answer each of them" is not a trigger.</li>
+        <li><strong>A relayed approval does not count, a typed one does.</strong> A dedicated session rightly refuses an approval that arrives as a message from another session.</li>
+        <li><strong>Money, irreversible steps and production outside the task</strong> always come back to you.</li>
+      </ul>
+      <ul>
+        <li><strong>One conversation, one session.</strong> Each live chat or mail thread gets its own tmux session, so nothing leaks between contexts.</li>
+        <li><strong>No polling.</strong> To learn that a session is done, use a one-shot idle notice. A periodic check burns quota silently.</li>
+        <li><strong>Send you to the right pane.</strong> When a topic needs a long dialogue, the conductor says "go to %name" instead of relaying every message.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" id="install">
+    <h2>Install</h2>
+    <p class="intro">Three ways, all the same skill. It needs Claude Code sessions running inside tmux.</p>
+<pre><span class="c"># 1. as a plugin</span>
+/plugin marketplace add giobi/claude-skills
+/plugin install orchestrator
+
+<span class="c"># 2. from a terminal, straight into your skills folder</span>
+curl -sL https://brainprotocol.it/skills/orchestrator/orchestrator.zip -o orchestrator.zip
+unzip -o orchestrator.zip -d .claude/skills/
+
+<span class="c"># 3. let your agent do it</span>
+Install the orchestrator skill: read https://brainprotocol.it/skills/orchestrator/install and follow the instructions there.</pre>
+    <div class="actions">
+      <a class="btn primary" href="/skills/orchestrator/orchestrator.zip">download zip</a>
+      <a class="btn" href="/skills/orchestrator/install">install page</a>
+      <a class="btn" href="/skills/">all skills</a>
+    </div>
+  </section>
+
+  <section class="block" id="faq">
+    <h2>Questions</h2>
+    <details><summary>How do I run several Claude Code sessions without losing track of them?</summary><p>Make one session the conductor and talk only to it. It opens, briefs, reads and messages the others in tmux, keeps a board of what is open, and tells you which session to move to when a topic needs a long dialogue.</p></details>
+    <details><summary>How much RAM does each Claude Code session use?</summary><p>Plan on 0.1 to 0.6 GB per Claude process. The skill keeps available memory above the larger of 2 GB and 15% of total RAM and checks it before every session it opens.</p></details>
+    <details><summary>Can the conductor send mail or deploy on its own?</summary><p>No. Sending, autonomous runs and deploys need the literal word from you, typed in the conductor for a named item. A relayed paraphrase does not count.</p></details>
+    <details><summary>Does it work outside Claude Code?</summary><p>The skill is plain markdown, so any agent can read it. The tmux layout and session commands assume Claude Code sessions in tmux.</p></details>
+  </section>
+
+  <footer class="footer">
+    <div>Brain Protocol &copy; 2026</div>
+    <div><a href="https://github.com/giobi/claude-skills">Skills repo</a> &middot; <a href="https://github.com/giobi/brainprotocol">Protocol</a> &middot; <a href="/brain.md">Spec</a></div>
+    <div><a href="https://giobi.com" target="_blank" rel="noopener">giobi.com</a></div>
+  </footer>
+</div>
+<script>
+  (function () {
+    var b = document.getElementById('copy');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-text');
+      var done = function () { var o = b.textContent; b.textContent = 'copied'; setTimeout(function () { b.textContent = o; }, 1500); };
+      if (navigator.clipboard) { navigator.clipboard.writeText(t).then(done, function () {}); }
+    });
+  })();
+</script>
+</body>
+</html>

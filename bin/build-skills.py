@@ -188,9 +188,12 @@ def skill_card(plugin, featured=False):
     tags = "".join(f'<span class="tag">{esc(t)}</span>' for t in plugin.get("tags", [])[:4])
     body = FEATURED[plugin["name"]] if featured else plugin["description"]
     cls = "skill-card featured" if featured else "skill-card"
+    # a skill with its own page links its title there (internal link for the page)
+    has_page = (ROOT / "bin" / "pages" / f"{plugin['name']}.html").exists()
+    title = f'<a href="/skills/{name}/">/{name}</a>' if has_page else f"/{name}"
     return f"""      <article class="{cls}" data-name="{name}" data-search="{esc((plugin['name'] + ' ' + plugin['description'] + ' ' + ' '.join(plugin.get('tags', []))).lower())}">
         <div class="skill-head">
-          <h3>/{name}</h3>
+          <h3>{title}</h3>
           <a class="skill-src" href="{REPO_URL}/tree/main/{esc(source)}">source</a>
         </div>
         <p>{esc(body)}</p>
@@ -579,7 +582,12 @@ def write_skill_pages(manifest, argv):
         folder.mkdir(parents=True, exist_ok=True)
         zipped = write_zip(name, sources[name], folder) if name in sources else None
         (folder / "install").write_text(install_prompt(plugin, bool(zipped)))
-        (folder / "index.html").write_text(REDIRECT % {"name": name})
+        page = ROOT / "bin" / "pages" / f"{name}.html"
+        if page.exists():
+            # a hand-written page for this skill replaces the generated redirect
+            (folder / "index.html").write_text(page.read_text())
+        else:
+            (folder / "index.html").write_text(REDIRECT % {"name": name})
         written += 1
     missing = [p["name"] for p in manifest["plugins"] if p["name"] not in sources]
     print(f"wrote {written} skill folders (install + zip + redirect)")
