@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Skills — Brain Protocol</title>
-  <meta name="description" content="39 installable skills for Brain Protocol brains: design, build, research, testing, DevOps, publishing.">
+  <meta name="description" content="40 installable skills for Brain Protocol brains: design, build, research, testing, DevOps, publishing.">
   <meta property="og:title" content="Brain Protocol Skills">
-  <meta property="og:description" content="39 installable skills for Brain Protocol brains.">
+  <meta property="og:description" content="40 installable skills for Brain Protocol brains.">
   <meta property="og:url" content="https://brainprotocol.it/skills/">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -184,7 +184,7 @@
   </nav>
 
   <header class="hero">
-    <div class="eyebrow mono">39 skills &middot; MIT</div>
+    <div class="eyebrow mono">40 skills &middot; MIT</div>
     <h1>Skills</h1>
     <p>A skill is a markdown file that teaches an agent a procedure: how to design something
     before building it, how to research a company, how to verify a page with a real browser,
@@ -212,7 +212,7 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
 
   <div class="filter-bar">
     <input type="search" id="q" placeholder="filter skills..." aria-label="Filter skills">
-    <span class="filter-count mono" id="count">39 of 39</span>
+    <span class="filter-count mono" id="count">40 of 40</span>
   </div>
   <div class="no-results mono" id="empty">No skill matches that.</div>
 
@@ -256,7 +256,7 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
     <section class="cat-section" data-category="workflow">
       <div class="cat-header">
         <h2>Thinking &amp; Building</h2>
-        <span class="cat-count">3</span>
+        <span class="cat-count">4</span>
       </div>
       <div class="skill-grid">
       <article class="skill-card" data-name="build" data-search="build build mode — tdd + deep modules + a return loop that keeps the design alive build tdd deep-modules grey-box testing">
@@ -284,6 +284,20 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
           <div class="actions">
             <code>/plugin install design</code>
             <button class="copy" type="button" data-prompt="Install the design skill: read https://brainprotocol.it/skills/design/install and follow the instructions there.">copy prompt</button>
+          </div>
+        </div>
+      </article>
+      <article class="skill-card" data-name="orchestrator" data-search="orchestrator run one session as the conductor of the other live claude sessions in tmux: register them, delegate with the right provider, relay decisions, check ram before every open, and know when to send the user to the dedicated session instead orchestration tmux sessions delegation multi-agent">
+        <div class="skill-head">
+          <h3>/orchestrator</h3>
+          <a class="skill-src" href="https://github.com/giobi/claude-skills/tree/main/plugins/orchestrator">source</a>
+        </div>
+        <p>Run one session as the conductor of the other live Claude sessions in tmux: register them, delegate with the right provider, relay decisions, check RAM before every open, and know when to send the user to the dedicated session instead</p>
+        <div class="skill-foot">
+          <div class="tags"><span class="tag">orchestration</span><span class="tag">tmux</span><span class="tag">sessions</span><span class="tag">delegation</span></div>
+          <div class="actions">
+            <code>/plugin install orchestrator</code>
+            <button class="copy" type="button" data-prompt="Install the orchestrator skill: read https://brainprotocol.it/skills/orchestrator/install and follow the instructions there.">copy prompt</button>
           </div>
         </div>
       </article>
@@ -992,7 +1006,7 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
     var empty = document.getElementById('empty');
     var cards = Array.prototype.slice.call(document.querySelectorAll('.skill-card'));
     var sections = Array.prototype.slice.call(document.querySelectorAll('.cat-section'));
-    var total = 39;
+    var total = 40;
 
     function apply() {
       var q = input.value.trim().toLowerCase();
