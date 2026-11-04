@@ -595,12 +595,27 @@ def write_skill_pages(manifest, argv):
         print(f"  no source folder, SKILL.md link instead: {', '.join(missing)}")
 
 
+def write_sitemap():
+    """sitemap.xml: the real public pages. Skills with no page of their own are redirects
+    to the catalogue (canonical /skills/), so they are left out."""
+    paths = ["/", "/skills/", "/brain.md"]
+    pages = ROOT / "bin" / "pages"
+    paths += [f"/skills/{p.stem}/" for p in sorted(pages.glob("*.html"))] if pages.is_dir() else []
+    urls = "\n".join(f"  <url><loc>{SITE}{p}</loc></url>" for p in paths)
+    (ROOT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "\n</urlset>\n"
+    )
+    print(f"wrote sitemap.xml ({len(paths)} urls)")
+
+
 def main():
     manifest = load_manifest(sys.argv)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(render(manifest))
     print(f"wrote {OUT} ({len(manifest['plugins'])} skills, {OUT.stat().st_size // 1024} KB)")
     write_skill_pages(manifest, sys.argv)
+    write_sitemap()
 
 
 if __name__ == "__main__":
