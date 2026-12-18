@@ -170,15 +170,14 @@ License: MIT
 EXCLUDE = {
     "formpilot",  # names real clients
     "brand",      # not reviewed for publication
+    "artifact",   # carried install names and hostnames; back once a clean export exists
 }
 
 
 # Skills whose published files (zip, install, page) are kept as they are online: the
 # build lists them in the catalogue but does not regenerate them, because the repo has
 # moved on to a version not yet cleaned for publication.
-FREEZE = {
-    "artifact",  # repo copy carries install names; online zip stays until a clean export
-}
+FREEZE = set()
 
 
 def load_manifest(argv):
