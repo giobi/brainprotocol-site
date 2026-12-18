@@ -173,6 +173,14 @@ EXCLUDE = {
 }
 
 
+# Skills whose published files (zip, install, page) are kept as they are online: the
+# build lists them in the catalogue but does not regenerate them, because the repo has
+# moved on to a version not yet cleaned for publication.
+FREEZE = {
+    "artifact",  # repo copy carries install names; online zip stays until a clean export
+}
+
+
 def load_manifest(argv):
     if len(argv) > 1:
         path = pathlib.Path(argv[1]) / MANIFEST_PATH
@@ -595,6 +603,9 @@ def write_skill_pages(manifest, argv):
     for plugin in manifest["plugins"]:
         name = plugin["name"]
         folder = OUT.parent / name
+        if name in FREEZE and folder.is_dir():
+            print(f"  frozen (FREEZE), published files left as they are: {name}")
+            continue
         folder.mkdir(parents=True, exist_ok=True)
         zipped = write_zip(name, sources[name], folder) if name in sources else None
         (folder / "install").write_text(install_prompt(plugin, bool(zipped)))
