@@ -170,7 +170,6 @@ License: MIT
 EXCLUDE = {
     "formpilot",  # names real clients
     "brand",      # not reviewed for publication
-    "artifact",   # carried install names and hostnames; back once a clean export exists
 }
 
 

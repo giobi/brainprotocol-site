@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Skills — Brain Protocol</title>
-  <meta name="description" content="39 installable skills for Brain Protocol brains: design, build, research, testing, DevOps, publishing.">
+  <meta name="description" content="40 installable skills for Brain Protocol brains: design, build, research, testing, DevOps, publishing.">
   <meta property="og:title" content="Brain Protocol Skills">
-  <meta property="og:description" content="39 installable skills for Brain Protocol brains.">
+  <meta property="og:description" content="40 installable skills for Brain Protocol brains.">
   <meta property="og:url" content="https://brainprotocol.it/skills/">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -184,7 +184,7 @@
   </nav>
 
   <header class="hero">
-    <div class="eyebrow mono">39 skills &middot; MIT</div>
+    <div class="eyebrow mono">40 skills &middot; MIT</div>
     <h1>Skills</h1>
     <p>A skill is a folder that teaches an agent a procedure: how to design something
     before building it, how to research a company, how to verify a page with a real browser,
@@ -213,7 +213,7 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
 
   <div class="filter-bar">
     <input type="search" id="q" placeholder="filter skills..." aria-label="Filter skills">
-    <span class="filter-count mono" id="count">39 of 39</span>
+    <span class="filter-count mono" id="count">40 of 40</span>
   </div>
   <div class="no-results mono" id="empty">No skill matches that.</div>
 
@@ -565,9 +565,23 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
     <section class="cat-section" data-category="web">
       <div class="cat-header">
         <h2>Web &amp; Content</h2>
-        <span class="cat-count">4</span>
+        <span class="cat-count">5</span>
       </div>
       <div class="skill-grid">
+      <article class="skill-card" data-name="artifact" data-search="artifact static pages, reveal.js slideshows, powerpoint import into editable decks, and offline classroom games, written into the brain&#x27;s publishing folder; the address is read from configuration, never guessed artifact static-site slideshow pptx games">
+        <div class="skill-head">
+          <h3>/artifact</h3>
+          <a class="skill-src" href="https://github.com/giobi/claude-skills/tree/main/plugins/artifact">source</a>
+        </div>
+        <p>Static pages, reveal.js slideshows, PowerPoint import into editable decks, and offline classroom games, written into the brain&#x27;s publishing folder; the address is read from configuration, never guessed</p>
+        <div class="skill-foot">
+          <div class="tags"><span class="tag">artifact</span><span class="tag">static-site</span><span class="tag">slideshow</span><span class="tag">pptx</span></div>
+          <div class="actions">
+            <code>/plugin install artifact</code>
+            <button class="copy" type="button" data-prompt="Install the artifact skill: read https://brainprotocol.it/skills/artifact/install and follow the instructions there.">copy prompt</button>
+          </div>
+        </div>
+      </article>
       <article class="skill-card" data-name="pressless" data-search="pressless pressless — ai static site generator. wordpress without the weight. static-site generator html css">
         <div class="skill-head">
           <h3>/pressless</h3>
@@ -993,7 +1007,7 @@ unzip -o /tmp/design.zip -d .claude/skills/</pre>
     var empty = document.getElementById('empty');
     var cards = Array.prototype.slice.call(document.querySelectorAll('.skill-card'));
     var sections = Array.prototype.slice.call(document.querySelectorAll('.cat-section'));
-    var total = 39;
+    var total = 40;
 
     function apply() {
       var q = input.value.trim().toLowerCase();
