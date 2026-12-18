@@ -164,14 +164,29 @@ License: MIT
 """
 
 
+# Skills that are in the repo but must not reach the public site. The repo is the
+# workshop, the site is the shop window: a skill lands here only once it carries no
+# client names. Remove a name from this set only after checking the skill is clean.
+EXCLUDE = {
+    "formpilot",  # names real clients
+    "brand",      # not reviewed for publication
+}
+
+
 def load_manifest(argv):
     if len(argv) > 1:
         path = pathlib.Path(argv[1]) / MANIFEST_PATH
         print(f"manifest: {path}")
-        return json.loads(path.read_text())
-    print(f"manifest: {MANIFEST_URL}")
-    with urllib.request.urlopen(MANIFEST_URL, timeout=20) as response:
-        return json.loads(response.read())
+        manifest = json.loads(path.read_text())
+    else:
+        print(f"manifest: {MANIFEST_URL}")
+        with urllib.request.urlopen(MANIFEST_URL, timeout=20) as response:
+            manifest = json.loads(response.read())
+    skipped = sorted(p["name"] for p in manifest["plugins"] if p["name"] in EXCLUDE)
+    manifest["plugins"] = [p for p in manifest["plugins"] if p["name"] not in EXCLUDE]
+    if skipped:
+        print(f"excluded (EXCLUDE): {', '.join(skipped)}")
+    return manifest
 
 
 def esc(text):
