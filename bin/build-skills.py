@@ -426,9 +426,10 @@ def render(manifest):
   <header class="hero">
     <div class="eyebrow mono">{total} skills &middot; MIT</div>
     <h1>Skills</h1>
-    <p>A skill is a markdown file that teaches an agent a procedure: how to design something
+    <p>A skill is a folder that teaches an agent a procedure: how to design something
     before building it, how to research a company, how to verify a page with a real browser,
-    how to document an incident.</p>
+    how to document an incident. Most are a single markdown file; some ship scripts,
+    templates and assets beside it. How a skill is packaged: <a href="/skills/spec/">the skill spec</a>.</p>
     <p>They are protocol-level, so they work on any brain with any model. Install one, and the
     agent knows a way of working it did not know before.</p>
   </header>
@@ -598,7 +599,7 @@ def write_skill_pages(manifest, argv):
 def write_sitemap():
     """sitemap.xml: the real public pages. Skills with no page of their own are redirects
     to the catalogue (canonical /skills/), so they are left out."""
-    paths = ["/", "/skills/", "/brain.md"]
+    paths = ["/", "/skills/", "/skills/spec/", "/brain.md"]
     pages = ROOT / "bin" / "pages"
     paths += [f"/skills/{p.stem}/" for p in sorted(pages.glob("*.html"))] if pages.is_dir() else []
     urls = "\n".join(f"  <url><loc>{SITE}{p}</loc></url>" for p in paths)

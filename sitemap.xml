@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://brainprotocol.it/</loc></url>
   <url><loc>https://brainprotocol.it/skills/</loc></url>
+  <url><loc>https://brainprotocol.it/skills/spec/</loc></url>
   <url><loc>https://brainprotocol.it/brain.md</loc></url>
   <url><loc>https://brainprotocol.it/skills/orchestrator/</loc></url>
 </urlset>

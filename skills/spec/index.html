@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>How a skill is packaged | Brain Protocol</title>
+  <meta name="description" content="Brain Protocol skill specification: one folder per skill, sub-skills, versioned installs, vendored assets, mechanical work in code, optional guards.">
+  <link rel="canonical" href="https://brainprotocol.it/skills/spec/">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Brain Protocol">
+  <meta property="og:title" content="How a skill is packaged">
+  <meta property="og:description" content="One folder per skill, sub-skills, versioned installs, vendored assets, mechanical work in code, optional guards.">
+  <meta property="og:url" content="https://brainprotocol.it/skills/spec/">
+  <meta name="twitter:card" content="summary">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Rethink+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --negative: #e8e4df;
+      --positive: #262c35;
+      --positive-bold: #12151a;
+      --positive-muted: #4c5159;
+      --negative-muted: #d5d0cb;
+      --accent: #4631e2;
+      --accent-alt: #814bd1;
+      --font-body: 'Rethink Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-body); background: var(--negative); color: var(--positive); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    a { color: var(--positive); text-decoration: none; }
+    a:hover { color: var(--accent); }
+    code, .mono { font-family: var(--font-mono); }
+    .container { max-width: min(1200px, 90vw); margin: 0 auto; border-left: 1px solid var(--positive); border-right: 1px solid var(--positive); }
+
+    .nav { position: sticky; top: 0; z-index: 50; background: rgba(232, 228, 223, 0.92); backdrop-filter: blur(12px); display: flex; justify-content: space-between; align-items: center; padding: 18px 48px; border-bottom: 1px solid var(--positive); font-family: var(--font-mono); font-size: 13px; }
+    .nav-logo { font-weight: 500; font-size: 15px; letter-spacing: -0.02em; color: var(--positive-bold); }
+    .nav-links { display: flex; gap: 24px; align-items: center; }
+    .nav-links a { color: var(--positive-muted); }
+    .nav-links a:hover { color: var(--positive-bold); }
+
+    .crumbs { padding: 14px 48px; border-bottom: 1px solid var(--positive); font-family: var(--font-mono); font-size: 12px; color: var(--positive-muted); }
+    .crumbs a { color: var(--positive-muted); }
+    .crumbs a:hover { color: var(--accent); }
+
+    .hero { padding: 64px 48px 48px; border-bottom: 1px solid var(--positive); }
+    .eyebrow { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 18px; }
+    h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 700; margin-bottom: 20px; }
+    .lead { max-width: 64ch; font-size: 18px; color: var(--positive-muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .btn { font-family: var(--font-mono); font-size: 13px; padding: 11px 18px; border: 1px solid var(--positive); border-radius: 111px; background: transparent; color: var(--positive-bold); cursor: pointer; }
+    .btn:hover { color: var(--accent); border-color: var(--accent); }
+    .btn.primary { background: var(--positive-bold); color: var(--negative); }
+    .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .tag { font-family: var(--font-mono); font-size: 11px; color: var(--positive-muted); border: 1px solid var(--negative-muted); padding: 2px 9px; border-radius: 111px; }
+
+    section.block { padding: 48px; border-bottom: 1px solid var(--positive); }
+    section.block > h2 { font-size: 28px; letter-spacing: -0.02em; font-weight: 600; margin-bottom: 14px; }
+    section.block > .intro { max-width: 66ch; color: var(--positive-muted); margin-bottom: 28px; }
+    h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 6px; }
+    p + p { margin-top: 12px; }
+
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--positive); border-left: 1px solid var(--positive); }
+    .grid3 > div { padding: 24px; border-right: 1px solid var(--positive); border-bottom: 1px solid var(--positive); }
+    .grid3 p { color: var(--positive-muted); font-size: 15px; }
+    .grid3 svg { width: 30px; height: 30px; color: var(--accent); margin-bottom: 12px; }
+
+    .figure { border: 1px solid var(--positive); background: var(--negative); margin: 8px 0 20px; }
+    .figure svg { display: block; width: 100%; height: auto; }
+    .scroll { overflow-x: auto; }
+    .figure figcaption { font-family: var(--font-mono); font-size: 12px; color: var(--positive-muted); padding: 12px 16px; border-top: 1px dashed var(--negative-muted); }
+    .two { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: start; }
+    .two ul { margin-left: 18px; color: var(--positive-muted); }
+    .two li { margin-bottom: 8px; }
+    .two li strong { color: var(--positive); font-weight: 600; }
+
+    pre { font-family: var(--font-mono); font-size: 13px; line-height: 1.75; background: var(--positive-bold); color: var(--negative); padding: 18px 20px; overflow-x: auto; }
+    .two + pre, p + pre, .tablewrap + pre { margin-top: 22px; }
+    pre .c { color: #8d93a1; }
+    pre .k { color: #b6a8ff; }
+    .tablewrap { overflow-x: auto; border: 1px solid var(--positive); }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--negative-muted); vertical-align: top; }
+    th { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--positive-muted); background: rgba(38,44,53,0.05); }
+    tr:last-child td { border-bottom: none; }
+    td.num { font-family: var(--font-mono); white-space: nowrap; }
+
+    .callout { border: 1px solid var(--accent); border-left-width: 4px; padding: 18px 20px; margin-bottom: 24px; background: rgba(70,49,226,0.05); }
+    .callout strong { color: var(--accent); }
+
+    .steps { counter-reset: s; list-style: none; border-top: 1px solid var(--positive); }
+    .steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--negative-muted); }
+    .steps li::before { content: counter(s); font-family: var(--font-mono); font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+    .steps li span { color: var(--positive-muted); }
+    .steps li b { color: var(--positive); font-weight: 600; }
+
+    details { border-bottom: 1px solid var(--negative-muted); padding: 16px 0; }
+    details:first-of-type { border-top: 1px solid var(--positive); }
+    summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+    details p { margin-top: 10px; color: var(--positive-muted); max-width: 70ch; }
+
+    .footer { padding: 28px 48px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 12px; color: var(--positive-muted); }
+    .footer a { color: var(--positive-muted); }
+    .footer a:hover { color: var(--accent); }
+
+    @media (max-width: 768px) {
+      .nav { padding: 14px 20px; }
+      .nav-links { gap: 16px; }
+      .crumbs { padding: 12px 20px; }
+      .hero { padding: 40px 20px 36px; }
+      section.block { padding: 36px 20px; }
+      .footer { padding: 24px 20px; }
+      .grid3 { grid-template-columns: 1fr; }
+      .two { grid-template-columns: 1fr; gap: 20px; }
+      .lead { font-size: 16px; }
+      .btn { flex: 1 1 100%; text-align: center; }
+      .scroll svg { min-width: 720px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <nav class="nav">
+    <a class="nav-logo" href="/">Brain Protocol</a>
+    <div class="nav-links">
+      <a href="/">Home</a>
+      <a href="/skills/">Skills</a>
+      <a href="/brain.md">Spec</a>
+      <a href="https://github.com/giobi/claude-skills" target="_blank" rel="noopener">Repo</a>
+    </div>
+  </nav>
+  <div class="crumbs"><a href="/">Brain Protocol</a> / <a href="/skills/">Skills</a> / spec</div>
+
+  <header class="hero">
+    <div class="eyebrow mono">Specification &middot; skills &middot; companion to brain.md v6.1</div>
+    <h1>How a skill is packaged</h1>
+    <p class="lead">brain.md says what a skill is: procedural memory, agnostic procedure in the skill, local settings in <code>wiki/skills/&lt;name&gt;.yaml</code>, secrets in <code>.env</code>. This page is for whoever writes and ships skills: the folder, sub-skills, versions, assets and guards. Like the rest of the protocol it describes a good shape, not a conformance test.</p>
+    <div class="actions">
+      <a class="btn primary" href="/skills/">browse the catalogue</a>
+      <a class="btn" href="/brain.md">read brain.md</a>
+    </div>
+  </header>
+
+  <section class="block">
+    <h2>A skill is one folder</h2>
+    <p class="intro">A short <code>SKILL.md</code> says what the skill does and when to use it. Everything else the procedure needs sits beside it: scripts, templates, assets, tests. A skill made only of prompt is still a valid skill.</p>
+    <figure class="figure"><div class="scroll">
+      <svg viewBox="0 0 900 300" role="img" aria-label="Layout of a skill folder with two sub-skills and a versioned install" style="min-width:640px">
+        <style>.t{font:500 14px 'Rethink Sans',sans-serif;fill:#262c35}.m{font:13px 'DM Mono',monospace;fill:#4c5159}.b{fill:none;stroke:#262c35;stroke-width:1}.a{fill:none;stroke:#4631e2;stroke-width:1.2}</style>
+        <rect class="b" x="20" y="20" width="400" height="260"/>
+        <text class="t" x="36" y="46">skills/report/1.4.0/</text>
+        <text class="m" x="52" y="76">SKILL.md            short: what, when</text>
+        <text class="m" x="52" y="98">report.py           the mechanical part</text>
+        <text class="m" x="52" y="120">templates/  fonts/  vendored, no CDN</text>
+        <text class="m" x="52" y="142">tests/</text>
+        <rect class="b" x="52" y="158" width="170" height="104"/>
+        <text class="m" x="64" y="180">deck/</text><text class="m" x="80" y="202">SKILL.md</text><text class="m" x="80" y="224">deck.py</text><text class="m" x="80" y="246">hooks/guard</text>
+        <rect class="b" x="236" y="158" width="168" height="104"/>
+        <text class="m" x="248" y="180">chart/</text><text class="m" x="264" y="202">SKILL.md</text><text class="m" x="264" y="224">chart.py</text>
+        <rect class="b" x="500" y="20" width="380" height="110"/>
+        <text class="t" x="516" y="46">skills/report/</text>
+        <text class="m" x="532" y="76">1.3.2/   1.4.0/</text>
+        <text class="m" x="532" y="100">current -&gt; 1.4.0</text>
+        <path class="a" d="M500 95 C460 95 460 60 422 60"/>
+        <rect class="b" x="500" y="160" width="380" height="120"/>
+        <text class="t" x="516" y="186">a brain</text>
+        <text class="m" x="532" y="214">reads skills/report/current</text>
+        <text class="m" x="532" y="238">read-only</text>
+        <text class="m" x="532" y="262">settings: wiki/skills/report.yaml</text>
+        <path class="a" d="M690 160 L690 132"/>
+      </svg></div>
+      <figcaption>A skill with two sub-skills, installed by version. The brain reads the current pointer and never writes into the skill.</figcaption>
+    </figure>
+  </section>
+
+  <section class="block">
+    <h2>The rules</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Rule</th><th>What it means</th><th>Why</th></tr>
+      <tr><td><b>Sub-skills are folders</b></td><td>A large skill splits into folders inside the parent, each with its own short <code>SKILL.md</code>. The model loads only the slice the task needs.</td><td>Once loaded, instructions stay in context for the rest of the conversation. A rough budget that has worked: base under 8 KB, sub-skill under 4 KB, checked by a test.</td></tr>
+      <tr><td><b>The mechanical part is code</b></td><td>The model writes a small spec or runs a short command; the skill converts, renders and builds. Each step prints a short summary, never a dump of the file.</td><td>Measured on one real task, rebuilding a slide deck from a .pptx: about 230 tool calls and 7M input tokens done by hand, 10 calls and under 0.1M with an importer and a renderer.</td></tr>
+      <tr><td><b>Versioned installs</b></td><td><code>skills/&lt;name&gt;/&lt;version&gt;/</code> plus a <code>current</code> pointer. Updating moves the pointer; rolling back moves it back.</td><td>Many brains can share one copy, read-only, and nobody edits a skill in place.</td></tr>
+      <tr><td><b>Vendored assets</b></td><td>Fonts, JavaScript libraries and icons ship inside the skill.</td><td>The output renders offline and does not tell a third party who opened it.</td></tr>
+      <tr><td><b>Generated output is not hand-edited</b></td><td>The build refuses to overwrite a file changed since the last build unless forced. Edits go through commands that replace or insert one part.</td><td>A human correction is never lost silently, and a whole-file rewrite loses structure.</td></tr>
+      <tr><td><b>Guards are optional</b></td><td>Where the engine supports hooks, a guard refuses the expensive hand-made path and names the right command.</td><td>A good description routed the model to the skill about one time in two in our tests; a guard routes every time. The skill must still work on engines without hooks.</td></tr>
+      <tr><td><b>Agnostic and local</b></td><td>No names of people, hosts or clients in the skill. Accounts, ids and preferences go in <code>wiki/skills/&lt;name&gt;.yaml</code>, secrets in <code>.env</code>.</td><td>The same folder runs on any brain. This rule is in brain.md; it is repeated here because packaging is where it breaks.</td></tr>
+    </table></div>
+  </section>
+
+  <section class="block">
+    <h2>Publishing a skill here</h2>
+    <p class="intro">The catalogue is a Claude Code plugin marketplace, but a skill is a folder and any agent that reads files can use it. To publish one: a folder under <code>plugins/&lt;name&gt;/skills/&lt;name&gt;/</code>, a <code>plugin.json</code> with a version, an entry in the marketplace manifest. Each skill gets an install page written for agents and a zip that unpacks into <code>.claude/skills/</code>.</p>
+  </section>
+
+  <footer class="footer">
+    <div>Brain Protocol &copy; 2026</div>
+    <div><a href="https://github.com/giobi/claude-skills">Skills repo</a> &middot; <a href="https://github.com/giobi/brainprotocol">Protocol</a> &middot; <a href="/brain.md">Spec</a></div>
+    <div><a href="https://giobi.com" target="_blank" rel="noopener">giobi.com</a></div>
+  </footer>
+</div>
+</body>
+</html>
